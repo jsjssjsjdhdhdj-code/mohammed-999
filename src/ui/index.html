@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Studio Long v1 — استوديو إنتاج الفيديوهات العلمية</title>
+  <link rel="stylesheet" href="../../assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand-block">
+        <div class="brand-title">استوديو لونج</div>
+        <div class="brand-sub">Studio Long v1</div>
+      </div>
+
+      <nav class="nav-list" aria-label="التنقل الرئيسي">
+        <button class="nav-btn active" data-screen="studio">المشروع والإنتاج</button>
+        <button class="nav-btn" data-screen="style">التصميم والمظهر</button>
+        <button class="nav-btn" data-screen="reference">مرجع القناة</button>
+        <button class="nav-btn" data-screen="settings">الإعدادات والمفاتيح</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="recent-projects-box">
+          <div class="section-mini-title">المشاريع الأخيرة</div>
+          <select id="recent-projects-select" class="input-field"></select>
+        </div>
+        <button id="btn-open-projects-dir" class="btn btn-secondary btn-full">فتح مجلد المشاريع</button>
+        <button id="btn-check-updates" class="btn btn-secondary btn-full">التحقق من التحديثات</button>
+        <button id="btn-install-update" class="btn btn-success btn-full hidden">تثبيت التحديث وإعادة التشغيل</button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-title" id="topbar-heading">المشروع والإنتاج</div>
+        <div class="topbar-actions">
+          <label class="toggle-inline">
+            <input type="checkbox" id="toggle-dry-run" />
+            <span>وضع التجربة (Dry Run بدون رصيد)</span>
+          </label>
+          <button id="btn-new-project" class="btn btn-secondary">مشروع جديد</button>
+        </div>
+      </header>
+
+      <!-- Toast / Error Banner -->
+      <div id="alert-banner" class="alert-banner hidden" role="alert">
+        <span id="alert-message"></span>
+        <button id="alert-close" class="btn-icon" aria-label="إغلاق">×</button>
+      </div>
+
+      <!-- SCREEN 1: STUDIO & PIPELINE -->
+      <section id="screen-studio" class="screen active">
+        <div class="studio-grid">
+          <!-- Left / Primary Column: Setup, Outline, Parts -->
+          <div class="studio-main-col">
+            <!-- Project Setup Card -->
+            <div class="panel">
+              <div class="panel-header">
+                <h2>1. إعداد موضوع الفيديو</h2>
+                <span class="meta-text" id="estimate-inline"></span>
+              </div>
+
+              <div class="form-grid">
+                <div class="form-group span-2">
+                  <label for="input-topic">موضوع الفيديو العلمي</label>
+                  <input id="input-topic" type="text" class="input-field" placeholder="مثال: ليه بتحس بالنعاس بعد أكل النشويات؟" />
+                </div>
+
+                <div class="form-group span-2">
+                  <label>مدة الفيديو المستهدفة (بالدقائق)</label>
+                  <div class="duration-row">
+                    <div class="segmented" id="duration-presets">
+                      <button type="button" class="seg-btn" data-min="3">3 د</button>
+                      <button type="button" class="seg-btn active" data-min="5">5 د</button>
+                      <button type="button" class="seg-btn" data-min="10">10 د</button>
+                      <button type="button" class="seg-btn" data-min="15">15 د</button>
+                      <button type="button" class="seg-btn" data-min="20">20 د</button>
+                      <button type="button" class="seg-btn" data-min="30">30 د</button>
+                    </div>
+                    <input id="input-custom-minutes" type="number" min="1" max="60" value="5" class="input-field num-input" title="مدة مخصصة بالدقائق" />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="select-part-length">طول الفصل الواحد</label>
+                  <select id="select-part-length" class="input-field">
+                    <option value="1">دقيقة واحدة</option>
+                    <option value="2" selected>دقيقتان (موصى به)</option>
+                    <option value="3">3 دقائق</option>
+                    <option value="4">4 دقائق</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="select-dialect">اللغة واللهجة</label>
+                  <select id="select-dialect" class="input-field">
+                    <option value="egyptian">العربية (اللهجة المصرية)</option>
+                    <option value="msa">العربية الفصحى المبسطة</option>
+                    <option value="gulf">العربية (اللهجة الخليجية)</option>
+                    <option value="levantine">العربية (اللهجة الشامية)</option>
+                    <option value="english">English (الإنجليزية)</option>
+                    <option value="german">Deutsch (الألمانية)</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="select-voice-mode">مصدر التعليق الصوتي</label>
+                  <select id="select-voice-mode" class="input-field">
+                    <option value="elevenlabs">توليد صوت ElevenLabs</option>
+                    <option value="upload">رفع ملف صوتي + مزامنة Deepgram</option>
+                  </select>
+                </div>
+
+                <div class="form-group hidden" id="upload-voice-group">
+                  <label>ملف التعليق الصوتي المرفوع</label>
+                  <div class="file-row">
+                    <button id="btn-pick-voice" type="button" class="btn btn-secondary">اختيار ملف صوتي</button>
+                    <span id="uploaded-voice-label" class="file-label">لم يتم الاختيار</span>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label>موسيقى خلفية هادئة (اختياري)</label>
+                  <div class="file-row">
+                    <button id="btn-pick-music" type="button" class="btn btn-secondary">اختيار موسيقى</button>
+                    <button id="btn-clear-music" type="button" class="btn btn-ghost hidden">إزالة</button>
+                    <span id="music-file-label" class="file-label">بدون موسيقى</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="panel-actions">
+                <button id="btn-generate-outline" class="btn btn-primary">توليد خطة الفيديو (Outline)</button>
+                <button id="btn-start-pipeline" class="btn btn-success" disabled>بدء الإنتاج الكامل</button>
+                <button id="btn-cancel-pipeline" class="btn btn-danger hidden">إيقاف العملية</button>
+              </div>
+            </div>
+
+            <!-- Outline Editor -->
+            <div class="panel hidden" id="outline-panel">
+              <div class="panel-header">
+                <h2>2. خطة الفصول (Outline)</h2>
+                <div class="row-actions">
+                  <button id="btn-add-outline-part" class="btn btn-secondary btn-sm">+ إضافة فصل</button>
+                  <button id="btn-save-outline" class="btn btn-primary btn-sm">حفظ التعديلات</button>
+                </div>
+              </div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="outline-title">العنوان المقترح</label>
+                  <input id="outline-title" type="text" class="input-field" />
+                </div>
+                <div class="form-group">
+                  <label for="outline-hook">جملة الـ Hook</label>
+                  <input id="outline-hook" type="text" class="input-field" />
+                </div>
+              </div>
+              <div id="outline-parts-list" class="outline-parts-list"></div>
+            </div>
+
+            <!-- Parts Pipeline Table -->
+            <div class="panel hidden" id="parts-panel">
+              <div class="panel-header">
+                <h2>3. مراحل الفصول والحالة</h2>
+                <div class="approvals-bar" id="approvals-bar">
+                  <span class="meta-text">الموافقات:</span>
+                  <label class="mini-check"><input type="checkbox" data-approval="script" /> سكربت</label>
+                  <label class="mini-check"><input type="checkbox" data-approval="voice" /> صوت</label>
+                  <label class="mini-check"><input type="checkbox" data-approval="timing" /> مزامنة</label>
+                  <label class="mini-check"><input type="checkbox" data-approval="storyboard" /> ستوري بورد</label>
+                  <label class="mini-check"><input type="checkbox" data-approval="render" /> رندر</label>
+                </div>
+              </div>
+              <div id="parts-list" class="parts-list"></div>
+            </div>
+
+            <!-- Final Output Panel -->
+            <div class="panel hidden" id="output-panel">
+              <div class="panel-header">
+                <h2>4. المخرجات النهائية</h2>
+                <button id="btn-open-project-folder" class="btn btn-secondary btn-sm">فتح مجلد الفيديو</button>
+              </div>
+              <div class="output-grid">
+                <div class="output-files">
+                  <div class="output-row">
+                    <span>الفيديو النهائي (1080p, -14 LUFS)</span>
+                    <button id="btn-open-mp4" class="btn btn-primary btn-sm">تشغيل MP4</button>
+                  </div>
+                  <div class="output-row">
+                    <span>ملف الترجمة العربية (SRT)</span>
+                    <button id="btn-open-srt" class="btn btn-secondary btn-sm">فتح SRT</button>
+                  </div>
+                  <div class="output-row">
+                    <span>صورة الغلاف (Thumbnail)</span>
+                    <button id="btn-open-thumb" class="btn btn-secondary btn-sm">فتح الصورة</button>
+                  </div>
+                  <div class="output-row">
+                    <span>ملف الفصول (Chapters)</span>
+                    <button id="btn-open-chapters" class="btn btn-secondary btn-sm">فتح الفصول</button>
+                  </div>
+                </div>
+                <div class="output-yt">
+                  <div class="section-mini-title">3 عناوين يوتيوب مقترحة</div>
+                  <ul id="yt-titles-list" class="yt-titles-list"></ul>
+                  <div class="section-mini-title" style="margin-top: 12px;">الوصف والفصول</div>
+                  <textarea id="yt-description" class="input-field" rows="6" readonly></textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Live Monitor -->
+          <div class="studio-side-col">
+            <div class="panel sticky-panel">
+              <div class="panel-header">
+                <h2>البث المباشر والتقدم</h2>
+                <span id="render-eta-badge" class="meta-text tabular-nums">جاهز</span>
+              </div>
+
+              <div class="preview-frame-box">
+                <img id="live-preview-img" alt="معاينة الإطار الحالي" class="hidden" />
+                <div id="live-preview-placeholder" class="preview-placeholder">ستظهر هنا معاينة حية للإطار أثناء الرندر</div>
+              </div>
+
+              <div class="progress-wrap">
+                <div class="progress-bar-bg">
+                  <div id="render-progress-fill" class="progress-bar-fill" style="width: 0%"></div>
+                </div>
+                <div id="render-progress-label" class="meta-text tabular-nums">0%</div>
+              </div>
+
+              <div id="approval-prompt-box" class="approval-box hidden">
+                <div id="approval-prompt-text">المرحلة بانتظار موافقتك للمتابعة.</div>
+                <button id="btn-approve-continue" class="btn btn-success btn-sm">موافقة ومتابعة</button>
+              </div>
+
+              <div class="section-mini-title">البث النصي المباشر (LLM)</div>
+              <pre id="llm-stream-box" class="stream-box"></pre>
+
+              <div class="section-mini-title">سجل المراحل</div>
+              <pre id="stage-log-box" class="log-box"></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 2: STYLE & THEME -->
+      <section id="screen-style" class="screen">
+        <div class="style-layout">
+          <div class="panel style-controls-panel">
+            <div class="panel-header">
+              <h2>التصميم والألوان</h2>
+              <div class="row-actions">
+                <button id="btn-import-preset" class="btn btn-secondary btn-sm">استيراد JSON</button>
+                <button id="btn-export-preset" class="btn btn-secondary btn-sm">تصدير JSON</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="select-preset">القوالب الجاهزة والمحفوظة</label>
+              <div class="row-actions">
+                <select id="select-preset" class="input-field"></select>
+                <button id="btn-delete-preset" class="btn btn-danger btn-sm hidden">حذف</button>
+              </div>
+            </div>
+
+            <div class="color-grid">
+              <label class="color-item"><span>الخلفية</span><input type="color" data-theme="bg" /></label>
+              <label class="color-item"><span>البطاقة</span><input type="color" data-theme="card" /></label>
+              <label class="color-item"><span>البطاقة البارزة</span><input type="color" data-theme="elevated" /></label>
+              <label class="color-item"><span>النص الرئيسي</span><input type="color" data-theme="text" /></label>
+              <label class="color-item"><span>النص الثانوي</span><input type="color" data-theme="secondary" /></label>
+              <label class="color-item"><span>اللون الأساسي</span><input type="color" data-theme="accent" /></label>
+              <label class="color-item"><span>اللون الثاني</span><input type="color" data-theme="accent2" /></label>
+              <label class="color-item"><span>لون النجاح</span><input type="color" data-theme="success" /></label>
+              <label class="color-item"><span>لون التنبيه</span><input type="color" data-theme="warning" /></label>
+            </div>
+
+            <div class="form-grid" style="margin-top: 16px;">
+              <div class="form-group">
+                <label for="theme-caption-size">حجم خط الترجمة (<span id="val-caption-size">40</span>px)</label>
+                <input id="theme-caption-size" type="range" min="24" max="60" value="40" data-theme="captionFontSize" />
+              </div>
+              <div class="form-group">
+                <label for="theme-card-radius">استدارة حواف البطاقة (<span id="val-card-radius">24</span>px)</label>
+                <input id="theme-card-radius" type="range" min="0" max="44" value="24" data-theme="cardRadius" />
+              </div>
+              <div class="form-group">
+                <label for="theme-caption-pos">موضع الترجمة</label>
+                <select id="theme-caption-pos" class="input-field" data-theme="captionPosition">
+                  <option value="bottom">أسفل البطاقة</option>
+                  <option value="center">في المنتصف</option>
+                  <option value="top">أعلى البطاقة</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="theme-caption-hl">نمط تمييز الكلمة المنطوقة</label>
+                <select id="theme-caption-hl" class="input-field" data-theme="captionHighlightStyle">
+                  <option value="color">تغيير اللون</option>
+                  <option value="underline">خط سفلي</option>
+                  <option value="box">خلفية ملونة</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="theme-series-tag">نص شارة السلسلة</label>
+                <input id="theme-series-tag" type="text" class="input-field" data-theme="seriesTagText" />
+              </div>
+              <div class="form-group">
+                <label for="theme-series-pos">موضع شارة السلسلة</label>
+                <select id="theme-series-pos" class="input-field" data-theme="seriesTagPosition">
+                  <option value="top-right">أعلى اليمين</option>
+                  <option value="top-left">أعلى اليسار</option>
+                  <option value="hidden">مخفي</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="theme-anim-speed">سرعة الحركة</label>
+                <select id="theme-anim-speed" class="input-field" data-theme="animationSpeed">
+                  <option value="slow">هادئة</option>
+                  <option value="normal">متوازنة</option>
+                  <option value="fast">سريعة</option>
+                </select>
+              </div>
+              <div class="form-group toggles-col">
+                <label class="toggle-inline"><input type="checkbox" data-theme="gridEnabled" /> <span>إظهار الشبكة الهندسية</span></label>
+                <label class="toggle-inline"><input type="checkbox" data-theme="introOutroEnabled" /> <span>شاشة المقدمة والخاتمة</span></label>
+              </div>
+            </div>
+
+            <div class="panel-actions">
+              <input id="input-preset-name" type="text" class="input-field" placeholder="اسم القالب الجديد..." />
+              <button id="btn-save-preset" class="btn btn-secondary">حفظ كقالب جديد</button>
+              <button id="btn-save-theme" class="btn btn-primary">تطبيق وحفظ المظهر</button>
+            </div>
+          </div>
+
+          <div class="panel style-preview-panel">
+            <div class="panel-header">
+              <h2>معاينة حية للفيديو (16:9)</h2>
+              <span class="meta-text tabular-nums">t = <span id="preview-time-val">1.6</span>s</span>
+            </div>
+            <div class="iframe-stage-wrap">
+              <iframe id="style-preview-iframe" src="../render/render.html" title="معاينة التصميم"></iframe>
+            </div>
+            <div class="scrubber-row">
+              <label for="style-time-scrubber">تحريك الزمن:</label>
+              <input id="style-time-scrubber" type="range" min="0" max="8" step="0.1" value="1.6" />
+              <select id="style-demo-template" class="input-field" style="width: auto;">
+                <option value="orbit">orbit (مدار)</option>
+                <option value="body">body (جسم الإنسان)</option>
+                <option value="flow">flow (تدفق)</option>
+                <option value="zoom">zoom (تكبير)</option>
+                <option value="chart">chart (رسم بياني)</option>
+                <option value="meter">meter (مؤشر)</option>
+                <option value="cycle">cycle (دورة)</option>
+                <option value="timeline">timeline (خط زمني)</option>
+                <option value="layers">layers (طبقات)</option>
+                <option value="cards">cards (بطاقات)</option>
+                <option value="map">map (خريطة)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 3: CHANNEL REFERENCE -->
+      <section id="screen-reference" class="screen">
+        <div class="ref-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <h2>مادة القناة المرجعية</h2>
+              <button id="btn-pick-ref-files" class="btn btn-secondary btn-sm">إضافة ملفات (txt, md, pdf, docx, صور, srt)</button>
+            </div>
+            <div id="ref-files-list" class="ref-files-list"></div>
+            <div class="form-group">
+              <label for="ref-paste-text">الصق نصوصاً أو سكربتات أو عناوين من القناة المرجعية</label>
+              <textarea id="ref-paste-text" class="input-field" rows="10" placeholder="الصق هنا أمثلة من سكربتات أو ملاحظات أسلوب القناة..."></textarea>
+            </div>
+            <div class="panel-actions">
+              <button id="btn-analyze-ref" class="btn btn-primary">تحليل المرجع واستخراج الأسلوب</button>
+              <button id="btn-reset-ref" class="btn btn-secondary">استعادة الأسلوب المصري الافتراضي</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2>دليل الأسلوب المحفوظ (script-style.md)</h2>
+              <button id="btn-save-ref-md" class="btn btn-primary btn-sm">حفظ الدليل</button>
+            </div>
+            <textarea id="ref-style-md" class="input-field code-textarea" rows="13"></textarea>
+            <div class="section-mini-title" style="margin-top: 12px;">الملف البنيوي (style-profile.json)</div>
+            <pre id="ref-profile-json" class="log-box" style="max-height: 180px;"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 4: SETTINGS -->
+      <section id="screen-settings" class="screen">
+        <div class="settings-grid">
+          <!-- LLM Settings -->
+          <div class="panel">
+            <div class="panel-header">
+              <h2>نموذج اللغة (LLM)</h2>
+              <button id="btn-test-llm" class="btn btn-secondary btn-sm">اختبار الاتصال</button>
+            </div>
+            <div class="form-grid">
+              <div class="form-group span-2">
+                <label for="set-llm-provider">مزود الخدمة</label>
+                <select id="set-llm-provider" class="input-field">
+                  <option value="gemini">Google Gemini API</option>
+                  <option value="openai">نقطة متوافقة مع OpenAI (مثل FreeLLMAPI)</option>
+                </select>
+              </div>
+
+              <div id="gemini-fields" class="span-2 form-grid">
+                <div class="form-group span-2">
+                  <label for="set-gemini-key">مفتاح Gemini API (aistudio.google.com/apikey)</label>
+                  <input id="set-gemini-key" type="password" class="input-field" placeholder="أدخل المفتاح أو اتركه كما هو" />
+                </div>
+                <div class="form-group">
+                  <label for="set-gemini-model-preset">نماذج مقترحة</label>
+                  <select id="set-gemini-model-preset" class="input-field">
+                    <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+                    <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+                    <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+                    <option value="gemini-1.5-pro">gemini-1.5-pro</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="set-gemini-model">اسم النموذج (قابل للكتابة الحرة)</label>
+                  <input id="set-gemini-model" type="text" class="input-field" value="gemini-2.5-flash" />
+                </div>
+              </div>
+
+              <div id="openai-fields" class="span-2 form-grid hidden">
+                <div class="form-group span-2">
+                  <label for="set-openai-url">Base URL</label>
+                  <input id="set-openai-url" type="text" class="input-field" value="http://127.0.0.1:31415/v1" />
+                </div>
+                <div class="form-group">
+                  <label for="set-openai-key">API Key (اختياري للمحلي)</label>
+                  <input id="set-openai-key" type="password" class="input-field" />
+                </div>
+                <div class="form-group">
+                  <label for="set-openai-model">Model</label>
+                  <input id="set-openai-model" type="text" class="input-field" value="auto" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Voice & Deepgram -->
+          <div class="panel">
+            <div class="panel-header">
+              <h2>الصوت والمزامنة</h2>
+              <button id="btn-load-voices" class="btn btn-secondary btn-sm">تحميل الأصوات</button>
+            </div>
+            <div class="form-grid">
+              <div class="form-group span-2">
+                <label for="set-eleven-key">مفتاح ElevenLabs API</label>
+                <input id="set-eleven-key" type="password" class="input-field" />
+              </div>
+              <div class="form-group span-2">
+                <label for="set-eleven-voice">الصوت المختار</label>
+                <select id="set-eleven-voice" class="input-field">
+                  <option value="">-- اضغط تحميل الأصوات --</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="set-voice-stability">الثبات (<span id="val-stability">0.50</span>)</label>
+                <input id="set-voice-stability" type="range" min="0" max="1" step="0.05" value="0.5" />
+              </div>
+              <div class="form-group">
+                <label for="set-voice-similarity">التشابه (<span id="val-similarity">0.75</span>)</label>
+                <input id="set-voice-similarity" type="range" min="0" max="1" step="0.05" value="0.75" />
+              </div>
+              <div class="form-group">
+                <label for="set-voice-speed">السرعة (<span id="val-speed">1.00</span>)</label>
+                <input id="set-voice-speed" type="range" min="0.7" max="1.2" step="0.05" value="1.0" />
+              </div>
+              <div class="form-group">
+                <label for="set-deepgram-key">مفتاح Deepgram (للملفات المرفوعة)</label>
+                <input id="set-deepgram-key" type="password" class="input-field" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Video & Defaults -->
+          <div class="panel span-2-panel">
+            <div class="panel-header">
+              <h2>إعدادات الفيديو والسلسلة والخطوط</h2>
+              <button id="btn-save-settings" class="btn btn-primary">حفظ كل الإعدادات</button>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="set-fps">معدل الإطارات (FPS)</label>
+                <select id="set-fps" class="input-field">
+                  <option value="24">24 إطار/ثانية (موصى به للفيديوهات الطويلة)</option>
+                  <option value="30">30 إطار/ثانية</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="set-series-q">سؤال السلسلة الافتراضي</label>
+                <input id="set-series-q" type="text" class="input-field" value="عارف ليه؟" />
+              </div>
+              <div class="form-group">
+                <label for="set-series-tag">نص الشارة الافتراضي</label>
+                <input id="set-series-tag" type="text" class="input-field" value="عارف ليه؟" />
+              </div>
+              <div class="form-group">
+                <label>مجلد خط عربي مخصص (اختياري)</label>
+                <div class="file-row">
+                  <button id="btn-pick-font-folder" type="button" class="btn btn-secondary">اختيار مجلد خطوط</button>
+                  <span id="font-folder-label" class="file-label">IBM Plex Sans Arabic (الافتراضي)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Cost / Time Warning Modal -->
+  <div id="confirm-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3>تأكيد تقدير التكلفة والوقت</h3>
+      <div id="confirm-modal-body" class="modal-body"></div>
+      <div class="modal-actions">
+        <button id="btn-confirm-cancel" class="btn btn-secondary">إلغاء</button>
+        <button id="btn-confirm-proceed" class="btn btn-primary">موافق، ابدأ الإنتاج</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Part Editor Modal (Script / Storyboard) -->
+  <div id="part-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-wide">
+      <div class="panel-header">
+        <h3 id="part-modal-title">تعديل الفصل</h3>
+        <button id="btn-part-modal-close" class="btn-icon">×</button>
+      </div>
+      <div class="form-group">
+        <label for="part-modal-script">نص السكربت</label>
+        <textarea id="part-modal-script" class="input-field" rows="8"></textarea>
+      </div>
+      <div class="form-group">
+        <label for="part-modal-sb">الستوري بورد (JSON)</label>
+        <textarea id="part-modal-sb" class="input-field code-textarea" rows="8"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-part-modal-save" class="btn btn-primary">حفظ تعديلات الفصل</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./browser-shim.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

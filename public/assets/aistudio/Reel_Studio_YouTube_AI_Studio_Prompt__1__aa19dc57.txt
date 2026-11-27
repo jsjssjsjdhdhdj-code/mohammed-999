@@ -1,0 +1,127 @@
+Build "Studio Long v1": a Windows desktop app (installable .exe) that turns a TOPIC into a finished
+LONG-FORM horizontal (1920x1080, 16:9) faceless Arabic (Egyptian dialect) science-explainer YouTube video,
+3 to 30 minutes long. Output the COMPLETE project as files (every file in full, no placeholders, no "...").
+I will download the project, so also give the exact commands to run it and to build the installer.
+Do NOT try to run or test Playwright/ffmpeg/Electron inside this environment; just write correct, complete code.
+
+WHAT I RECEIVE
+- A full project folder with package.json, and a one-click `build-installer.bat` that produces
+  `release/StudioLong-Setup.exe` (NSIS installer, per-user install, desktop shortcut, Arabic-friendly name).
+- Also a `start-dev.bat` (runs `npm install` on first launch, then `npm start`).
+- Optional: a GitHub Actions workflow `.github/workflows/build.yml` that builds the Windows installer on every
+  tag push and attaches it to the GitHub Release (electron-updater reads it for auto-update).
+- A short Arabic README (install, API keys, first video, troubleshooting).
+
+STACK
+- Electron (latest stable) + electron-builder. Main process in Node ES modules. UI = static HTML/CSS/JS,
+  RTL Arabic, no frontend framework. contextIsolation on, nodeIntegration off, a preload bridge.
+- Internal local server NOT needed: use IPC between UI and main process. Progress events go over IPC.
+- Rendering without Playwright: a hidden BrowserWindow (offscreen) loads render.html; for each frame call
+  window.drawFrame(t) then capture with webContents.capturePage / beginFrameSubscription, pipe raw frames
+  straight into the ffmpeg stdin (no PNG files on disk). ffmpeg comes from `ffmpeg-static` (bundled and
+  unpacked from asar in the electron-builder config), ffprobe from `ffprobe-static`.
+- Font: IBM Plex Sans Arabic (OFL), bundled in assets/fonts with OFL.txt. Setting "font folder" lets the
+  user point to another Arabic font.
+- All user data (settings, projects, outputs, cache) lives in app.getPath("userData")/..., never inside
+  the install folder. A "Open projects folder" button in the UI.
+
+APIS (keys editable in a Settings screen, stored in userData/settings.json, encrypted with Electron
+safeStorage when available; the UI only ever sees keys masked to the last 4 characters)
+1. LLM, provider selectable:
+   a. Google Gemini API (key from https://aistudio.google.com/apikey), default model selectable in a list
+      with a free-text field for any model name. Use streaming.
+   b. Any OpenAI-compatible endpoint (base URL + key + model). Default base URL for FreeLLMAPI:
+      http://127.0.0.1:31415/v1, model "auto". Stream /chat/completions (SSE) and strip <think> blocks.
+   Add automatic retry with backoff on 429/5xx, and a "test connection" button.
+2. Voice: ElevenLabs /v1/text-to-speech/{voice}/with-timestamps (per-character timings), a "load voices"
+   button, voice settings (stability, similarity, speed). Key: https://elevenlabs.io/app/developers/
+   IMPORTANT for long videos: split the narration into chunks under 2500 characters at sentence ends,
+   synthesize each chunk, offset the timings by the cumulative duration, and join (ffmpeg concat of the
+   audio, 120 ms of silence between chunks). Pass previous_text / next_text for natural continuity.
+3. Word timing for an uploaded voice-over: Deepgram /v1/listen (nova-3, language ar, punctuate).
+   Key: https://console.deepgram.com/ . Long files are sent in chunks.
+4. Option: upload my own voice-over file instead of TTS.
+
+LENGTH AND PARTS (core feature)
+- The user picks the video length from the UI: 3 / 5 / 10 / 15 / 20 / 30 minutes, or a custom number of
+  minutes. Target about 2.5 words per second of narration.
+- The video is built in PARTS (chapters) of about 2 minutes each (setting "part length": 1 to 4 minutes).
+  Number of parts = ceil(total / part length).
+- Script flow for long video:
+  1. Outline pass: the LLM returns JSON {title, hook, parts:[{title, goal, key_points[], target_words}]}
+     covering the whole video with a story arc (hook, build-up, deepening, surprise, recap, call to action).
+     The user can edit/reorder/delete parts in the UI before continuing.
+  2. Each part is then written separately, receiving the outline, the full text of the previous parts
+     (or a rolling summary if long), and its own target_words, so there is no repetition and the
+     transitions flow. Part 1 starts with the hook; the last part ends with a recap and closing.
+  3. Output per part and overall: TITLE / SCRIPT / SOURCES. Also generate 3 YouTube title options,
+     a description and chapters (timestamps are filled after timing).
+- Every pipeline stage runs PER PART and can be re-run for one part only: a Parts list in the UI shows each
+  part with its stage status. Finished parts are cached, so a crash or restart resumes where it stopped
+  (never redo a part that is done unless the user asks).
+- Rendering: each part renders to its own part_N.mp4 (same codec settings so they can be joined without
+  re-encoding), then the final video is made with ffmpeg concat (-c copy), with a short crossfade-free
+  hard cut between parts. Voice and music are mixed per part, then loudness is normalized on the final file.
+- Memory safety: never hold all frames in memory; stream frames to ffmpeg; free the offscreen window between
+  parts. Frame rate setting: 24 or 30 fps (default 24 for long videos). Show an ETA.
+
+PIPELINE (5 stages per part: script -> voice -> timing -> storyboard -> render, then a final "assemble")
+- Each stage has a status (idle / running / review / done / error) and a live log. Show live progress:
+  streamed LLM text, render progress with ETA, and a live preview frame.
+- Approvals: per stage, "auto-continue" or "wait for my approval". Stages can be re-run, edited, cancelled.
+- timing: align the timed words onto the script's own tokens with character-level LCS, so captions use the
+  script's spelling. Flag weak words.
+- storyboard: the LLM returns JSON {scenes:[{type, at:wordIndex, ...}], accents:[[wordIndex, tone]]}.
+  Validate and repair it: valid indices, sorted, first scene of part 1 = intro at 0, no template three
+  times in a row, and scenes change at least every ~8 seconds so a long video never feels static.
+  Scene types: intro, question, concept, process, compare, stat, recap.
+  Templates: body (organ inside a body outline), zoom (macro -> micro), flow (A -> B -> C), cycle, timeline,
+  chart, layers, cards, meter, map, orbit.
+  Icons are requested by simple English nouns and resolved against a local icon library: a hand-drawn set,
+  plus Health Icons (CC0) and Tabler Icons (MIT), stored as one JSON with their licences. Send the renderer
+  only the icons a project uses. Do a second "self-review" LLM pass that improves weak scene choices.
+- Light background music: optional upload of a music file; ducked under the voice (sidechain compression),
+  looped/trimmed to the video length.
+- render: render.html draws frame t with window.drawFrame(t) on a 1280x720 design canvas, scaled x1.5 to 1920x1080.
+  Mix voice with soft synthesized whoosh/tick SFX on scene cuts, final loudness -14 LUFS. H.264, yuv420p, AAC.
+- Also export: SRT subtitle file (Arabic), a thumbnail still (frame from the hook), and the chapters text.
+
+STYLE AND THEME (easily editable in the UI, with live preview, no code editing)
+- A "Style" screen with color pickers for: background, card, elevated card, main text, secondary text,
+  accent, second accent, success, warning. Also: font size of captions, caption position, caption highlight
+  style (color / underline / box), grid on/off, card corner radius, series tag text and position,
+  animation speed (slow / normal / fast), and an intro/outro on/off.
+- Ready presets (dark technical default, light clean, warm, neon) + "save my own preset" + export/import
+  of a preset as a JSON file. The renderer reads everything from CSS variables / a theme object, so changing
+  a color changes the whole video with no code changes.
+- Default look (dark technical illustration, deterministic: everything depends only on t):
+  bg #0C1014, card #161C22, elevated #202830, text #F4F3EE, secondary #9AA5AE, accent #27B8C7,
+  second accent #5978FF, success #36C98F, warning-only #F28A30.
+  Faint grid, a rounded "film" card with the illustration, and a series tag. Captions under the card, built
+  from word chunks; a word lights up exactly at its spoken onset; accent tones and underlines from the
+  storyboard. Smooth eased motion, camera push-ins, lines that draw on, icons that pop with overshoot, and
+  no empty frames (layouts appear faintly before their word).
+
+CHANNEL REFERENCE (the thing I will paste/upload with this prompt)
+- A "Channel reference" screen where the user can paste text and/or add files (txt, md, pdf, docx, images,
+  subtitle files) from the reference channel: sample scripts, titles, descriptions, thumbnails.
+- A button "Analyze reference": the LLM reads it and writes the style guide to userData/references/script-style.md
+  and a structured profile JSON (hook type, signature phrases/recurring questions, sentence length, how
+  analogies are used, loanword policy, recap pattern, call to action, pacing, topics). The user can edit
+  the guide by hand, and every script prompt includes it.
+- Default style if no reference is given (Egyptian Arabic): a hook sentence, the series question
+  «عارف ليه؟», one simple analogy per idea, short lines, a recap, English science loanwords kept in English.
+  The defaults for the series question and series tag are editable settings, not hard-coded.
+- Target audience setting: Arabic (Egyptian dialect by default; selectable: MSA, Gulf, Levantine).
+
+SAFETY AND QUALITY
+- Show cost/time warnings before starting a long job (number of ElevenLabs characters, number of LLM calls,
+  estimated render time). A "dry run" mode that runs everything with fake services so the user can test the
+  UI without spending credits.
+- Clear Arabic error messages for: missing/invalid key, quota exceeded, no internet, ffmpeg failure.
+- Include a minimal mock-services module (fake LLM, ElevenLabs, Deepgram) used by the dry-run mode.
+- Write unit-testable pure functions for: part splitting, timing alignment (LCS), storyboard validation,
+  chunk offsetting. Put tests in /tests runnable with `node --test`.
+- DONE = the project files are complete and consistent, `npm install`, `npm start` and `build-installer.bat`
+  work on Windows, and a 3-minute video can be produced end to end from a topic, in parts, with captions in
+  sync with the voice. Write a short Arabic README.

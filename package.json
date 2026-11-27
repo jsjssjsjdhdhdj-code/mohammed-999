@@ -1,0 +1,75 @@
+{
+  "name": "studio-long-v1",
+  "productName": "Studio Long v1",
+  "version": "1.0.0",
+  "description": "تطبيق سطح مكتب لويندوز لإنتاج فيديوهات يوتيوب علمية طويلة باللهجة المصرية تلقائياً",
+  "private": true,
+  "type": "module",
+  "main": "src/main/index.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "node scripts/dev-preview-server.mjs",
+    "dev:electron": "electron . --dev",
+    "test": "node --test tests/*.test.js",
+    "lint": "node --check src/main/index.js src/preload/index.js src/shared/defaults.js src/shared/parts.js src/shared/timing-lcs.js src/shared/storyboard.js src/shared/themes.js src/shared/doc-parser.js",
+    "postinstall": "node scripts/fetch-fonts.mjs",
+    "pack": "electron-builder --dir",
+    "build": "electron-builder --win nsis",
+    "build:ci": "electron-builder --win nsis --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9",
+    "ffmpeg-static": "^5.2.0",
+    "ffprobe-static": "^3.1.0"
+  },
+  "devDependencies": {
+    "electron": "^35.1.5",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.studiolong.app",
+    "productName": "Studio Long v1",
+    "asar": true,
+    "asarUnpack": [
+      "node_modules/ffmpeg-static/**",
+      "node_modules/ffprobe-static/**"
+    ],
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release",
+      "buildResources": "assets"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png",
+      "artifactName": "StudioLong-Setup.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "استوديو لونج",
+      "uninstallDisplayName": "Studio Long v1 - استوديو لونج",
+      "runAfterFinish": true
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "releaseType": "release"
+      }
+    ]
+  }
+}

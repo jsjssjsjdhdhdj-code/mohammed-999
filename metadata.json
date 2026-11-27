@@ -1,0 +1,6 @@
+{
+  "name": "Studio Long v1",
+  "description": "Windows desktop app (Electron) that turns a topic into a finished long-form 16:9 Arabic science-explainer YouTube video.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

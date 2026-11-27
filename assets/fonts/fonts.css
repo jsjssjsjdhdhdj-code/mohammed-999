@@ -1,0 +1,32 @@
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('IBM Plex Sans Arabic'),
+       url('./IBMPlexSansArabic-Regular.ttf') format('truetype'),
+       local('Segoe UI'),
+       local('Tahoma');
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: local('IBM Plex Sans Arabic Medium'),
+       url('./IBMPlexSansArabic-Medium.ttf') format('truetype'),
+       local('Segoe UI'),
+       local('Tahoma');
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('IBM Plex Sans Arabic Bold'),
+       url('./IBMPlexSansArabic-Bold.ttf') format('truetype'),
+       local('Segoe UI Bold'),
+       local('Tahoma Bold');
+}
